@@ -107,6 +107,45 @@ ipcMain.handle('archive-extract',async(e,file,pw)=>{
     if(r.ok)return{ok:true,dir:dest};rmTmp(dest);return r}
   catch(err){rmTmp(dest);return{error:String((err&&err.message)||err)}}});
 ipcMain.handle('archive-clean',(e,d)=>{rmTmp(d);return true});
+/* SAMM-ARCHIVE-PEEK: look inside an archive WITHOUT its password: the archive comment, the file list (which entries are encrypted)
+   and the entries that are not encrypted and look like text (readmes ...). Nothing is installed; temp files are removed again. */
+const PEEK_TXT=/\.(txt|nfo|diz|md|rtf|html?|url|ini|cfg|log|csv|asc|json|xml)$/i,PEEK_MAX=200000,PEEK_N=12,PEEK_LIST=3000;
+const peekDecode=b=>{if(b[0]===0xFF&&b[1]===0xFE)return b.toString('utf16le');let t=b.toString('utf8');if(t.includes('\ufffd'))t=b.toString('latin1');return t.replace(/^\ufeff/,'')};
+const peekPick=es=>es.filter(e=>!e.dir&&!e.enc&&e.size>0&&e.size<=PEEK_MAX&&PEEK_TXT.test(e.path)).slice(0,PEEK_N);
+const peekSlt=txt=>{const bl=[];let cur=null,key='';
+  for(const ln of txt.split('\n')){const m=ln.match(/^([A-Za-z][A-Za-z0-9 ]{0,30}) = (.*)$/);
+    if(m){if(m[1]==='Path'||!cur){cur={};bl.push(cur)}key=m[1];cur[key]=m[2]}
+    else if(cur&&key==='Comment')cur.Comment+='\n'+ln}
+  return bl};
+const peekDone=(comment,entries,texts)=>({ok:true,comment:String(comment||'').trim(),entries:entries.slice(0,PEEK_LIST),more:Math.max(0,entries.length-PEEK_LIST),texts});
+async function peek7z(file){
+  const l=await run7z(['l','-slt','-sccUTF-8',file]);
+  if(l.code===-1)return{error:l.out};
+  if(l.code!==0)return/password|encrypted/i.test(l.out)?{ok:true,headersEncrypted:true,comment:'',entries:[],texts:[]}:{error:'This is not a supported archive, or it is damaged.'};
+  const out=l.out.replace(/\r/g,''),i=out.indexOf('\n----------\n'),head=peekSlt(i<0?out:out.slice(0,i))[0]||{};
+  const entries=(i<0?[]:peekSlt(out.slice(i+12))).filter(b=>b.Path!==undefined).map(b=>({path:b.Path,dir:b.Folder==='+',enc:b.Encrypted==='+',size:+b.Size||0,comment:String(b.Comment||'').trim()}));
+  const pick=peekPick(entries),texts=[];
+  if(pick.length){const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'samm-peek-'));
+    try{await run7z(['x',file,'-o'+tmp,'-y','-bd','-spd','--',...pick.map(e=>e.path)]);
+      for(const e of pick){try{texts.push({path:e.path,text:peekDecode(fs.readFileSync(path.join(tmp,...e.path.split(/[\\/]/)))).slice(0,PEEK_MAX)})}catch(err){}}}
+    finally{try{fs.rmSync(tmp,{recursive:true,force:true})}catch(err){}}}
+  return peekDone(head.Comment,entries,texts)}
+async function peekRar(file){
+  const{createExtractorFromData}=await import('node-unrar-js');
+  try{
+    const buf=fs.readFileSync(file),data=buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength);
+    const ex=await createExtractorFromData({data}),L=ex.getFileList(),ah=L.arcHeader||L[0]||{},heads=[...(L.fileHeaders||L[1])];
+    const entries=heads.map(h=>({path:String(h.name).replace(/\\/g,'/'),raw:h.name,dir:!!(h.flags&&h.flags.directory),enc:!!(h.flags&&h.flags.encrypted),size:+h.unpSize||0,comment:''}));
+    const pick=peekPick(entries),texts=[];
+    if(pick.length){const X=ex.extract({files:pick.map(e=>e.raw)});
+      for(const f of(X.files||X[1])){let d=f.extraction;if(d&&d.data)d=d.data;const h=f.fileHeader;if(!d||!h)continue;
+        texts.push({path:String(h.name).replace(/\\/g,'/'),text:peekDecode(Buffer.from(d)).slice(0,PEEK_MAX)})}}
+    return peekDone(ah.comment,entries.map(({raw,...e})=>e),texts)}
+  catch(e){if(/password/i.test(String((e&&e.reason)||'')+' '+String((e&&e.message)||'')))return{ok:true,headersEncrypted:true,comment:'',entries:[],texts:[]};
+    return{error:'Couldn’t read the RAR archive: '+String((e&&e.message)||e)}}}
+ipcMain.handle('archive-peek',async(e,file)=>{
+  if(typeof file!=='string'||!fs.existsSync(file))return{error:'The archive was not found.'};
+  try{return magic(file)==='rar'?await peekRar(file):await peek7z(file)}catch(err){return{error:String((err&&err.message)||err)}}});
 const savePath=async(e,name)=>{
   const ext=path.extname(name).slice(1)||'*';
   const r=await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender),{

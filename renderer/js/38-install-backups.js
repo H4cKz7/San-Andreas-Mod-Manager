@@ -5,7 +5,7 @@ if(S.ibDays===undefined)S.ibDays=30; /* install backups: delete after N days, 0 
 if(S.cbDays===undefined)S.cbDays=0;  /* config backups: delete old versions after N days, 0 = never (default) */
 const DAY_MS=864e5,DAY_OPTS=[0,7,14,30,60,90,180];
 const IB={q:'',
- base(){return pathN.join(window.__native.userData,'install-backups')},
+ /*SAMM-IB-DIR*/base(){const c=typeof S.ibDir==='string'&&S.ibDir&&pathN.isAbsolute(S.ibDir)?pathN.join(S.ibDir,'SAMM install backups'):'';return c||pathN.join(window.__native.userData,'install-backups')},
  dir(){return pathN.join(this.base(),S.curInst||'default')},
  stampMs(s){const n=parseInt(s,36);return isFinite(n)?n:0},
  size(d){let t=0;try{for(const n of fsN.readdirSync(d)){try{t+=fsN.statSync(pathN.join(d,n)).size}catch(e){}}}catch(e){}return t},

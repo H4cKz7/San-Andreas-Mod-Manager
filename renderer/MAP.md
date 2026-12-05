@@ -101,12 +101,12 @@ undo / redo of unsaved profile changes (header buttons)
 install into an existing mod folder option
 - functions: fillEx, exUi
 
-### 20-installer-pure.js  (7.1 KB)
+### 20-installer-pure.js  (9.2 KB)
 PURE install logic: classify(), scanLines(), pickLines() (no DOM)
-- functions: cleanPath, fixName, stripWrap, classify, scanLines, pickLines
-- top-level consts/vars: JUNK, DOC_EXT, DOC_NAME, isDoc, PROG, ARCH_RE, SETUP_EXE, ROOT_RE, ROOTDIR, KEEPDIR, GENERIC, GENERIC2, NUMRE, ORIG, IDERE, FLATFIX, BADCH
+- functions: cleanPath, fixName, stripWrap, coreName, cleoCore, classify, scanLines, pickLines
+- top-level consts/vars: JUNK, DOC_EXT, DOC_NAME, DOC_RM, isDoc, PROG, ARCH_RE, SETUP_EXE, ROOT_RE, ROOTDIR, KEEPDIR, GENERIC, GENERIC2, NUMRE, ORIG, IDERE, FLATFIX, BADCH, CORE_ASI, CORE_FILE, CORE_DIR
 
-### 21-installer.js  (30.8 KB)
+### 21-installer.js  (32.3 KB)
 Install mod dialog: archives, plan, file picker tree, copy, undo install
 - functions: readText*, buildPlan*, uniqueName, route, drawPlan, exclK3, verOf, sameBytes*, markVersions*, pkView, pkRow, pkMulti, pkUi, pkStat, drawPick, pkTreeRow, pkTree, pkFolder, pkRedraw, loadPackage*, clearTmps, openArchive*, take*, undoInstall*, runInstall*
 - top-level consts/vars: pend, PLAN, ARCH, baseInstall, dlg, K3, LBL, pathOf, gfiles, cleanName, VER_EXT, ALT_RE, cmpVer, rankFiles, PKT, pkQ, dr
@@ -187,7 +187,7 @@ drop an archive or folder anywhere on the window to open the installer
 - functions: dzHov, dzShow, dzFolder*, dzOpen*
 - top-level consts/vars: DZ, dzFiles, dzBlocked
 
-### 38-install-backups.js  (7.5 KB)
+### 38-install-backups.js  (7.6 KB)
 install backups (manifest, Restore install dialog) and auto-delete of old backups
 - functions: ibWriteManifest*, ibMarkRestored, ibShown, ibDraw, ibRestore*, ibCleanup*
 - top-level consts/vars: DAY_MS, DAY_OPTS, IB, ibRm, dayOpts
@@ -259,6 +259,11 @@ config editor Delete button: moves the open config file to the Trash
 asks before the app closes while profile, Modloader or plugin changes are not saved
 - functions: exitSave*
 - top-level consts/vars: exitLeft, exitItems, exitPending
+
+### 55-archive-peek.js  (4.8 KB)
+the installer's password prompt also shows what can be read WITHOUT the password
+- functions: pkpBody, askArchivePassword*
+- top-level consts/vars: PKP_HINT, PKP_PRE, PKP_CACHE, pkpHtml
 
 (`name*` = async function)
 

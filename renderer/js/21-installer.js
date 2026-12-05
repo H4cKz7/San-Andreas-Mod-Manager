@@ -51,29 +51,29 @@ function route(){
   if(x.c==='ml_ess'){R.root.push({...x,to:x.d});return}
   if(x.exe){R.root.push({...x,to:x.d});return}
   if(x.c==='doc'){if(left.includes('ml'))R.ml.push(x);return}
-  if(x.c!=='ml'&&T[x.c]){R[x.c].push({...x,to:x.d});return}
+  /*SAMM-CLEO-CORE*/if(x.core&&x.c==='root'){R.root.push({...x,to:x.d});return}if(x.c!=='ml'&&T[x.c]){R[x.c].push({...x,to:x.d});return}
   left.forEach(k=>R[k].push({...x,to:k==='cleo'||k==='scripts'?x.r.replace(new RegExp('^'+k+'/','i'),''):x.r}))});
- R.ml.forEach(x=>{if(!x.to)x.to=x.r});return R}
+ R.ml.forEach(x=>{if(!x.to)x.to=x.r});if(!R.ml.some(x=>x.c!=='doc'))R.ml=[];return R}
 function drawPlan(){if(!PLAN)return;const R=route(),g=gameDir(),nm=cleanName();
  const s=n=>n+' file'+(n===1?'':'s'),ex=a=>a.slice(0,3).map(x=>x.r.split('/').pop()).join(', ')+(a.length>3?'…':'');
  const mlF=R.ml.filter(x=>x.c!=='doc'),docs=R.ml.length-mlF.length,rows=[],wl=[...PLAN.warns,...pkMulti()];
  const row=(t,d)=>`<div class="ir"><b title="${esc(t)}">${esc(t)}</b><span>${esc(d)}</span></div>`;
  if(mlF.length){const ne=$('#inex').checked&&$('#exsel').value;rows.push(row('modloader/'+(ne?$('#exsel').value+'/':'')+(nm||'…'),s(mlF.length)+(docs?` + ${docs} readme`:'')))}
  K3.forEach(([k,,l])=>{if(R[k].length)rows.push(row(l,s(R[k].length)+': '+ex(R[k])))});
- const tgt=R.left[0]==='ml'?'modloader':LBL[R.left[0]];
+ /*SAMM-ASI-LOADER*/{const al=R.root.filter(x=>x.asil&&x.c!=='doc'),ad=PLAN.files.filter(x=>x.asil&&x.c==='doc');if(al.length)rows.push(row('ASI Loader included','CLEO 4 comes with the ASI Loader, so '+ex(al)+' will be installed in the game folder too.'+(ad.length?' Its readme ('+ad[0].r.split('/').pop()+') is not installed.':'')+' Untick the files under “Choose files” if you want to keep the ASI loader you already have.'))}const tgt=R.left[0]==='ml'?'modloader':LBL[R.left[0]];
  if(R.left[0]!=='ml')wl.push(`Everything (except what only works in the GTA folder) will be copied into the ${tgt} instead of modloader.`);
  const nI=mlF.length+R.root.length+R.scripts.length+R.cleo.length;if(!nI)wl.push('No installable files were found in this package.');
- const bins=[...R.ml,...R.root,...R.scripts,...R.cleo].filter(x=>x.bin);
+ /*SAMM-NOML*/const noML=!root&&!baseInstall;if(noML&&mlF.length)wl.push('Mod Loader was not found in your game folder, so '+s(mlF.length)+' meant for modloader will be skipped. Install Mod Loader first, or tick “GTA root folder” to put everything in the game folder.');else if(noML&&nI)wl.push('Mod Loader was not found in your game folder. Everything in this package belongs in the game folder, so it can still be installed.');const bins=[...R.ml,...R.root,...R.scripts,...R.cleo].filter(x=>x.bin);
  if(bins.length)wl.push('This mod installs '+(bins.length===1?'a program':bins.length+' programs')+' ('+bins.slice(0,3).map(x=>x.r.split('/').pop()).join(', ')+(bins.length>3?'…':'')+'). SA Mod Manager never runs it, but the mod may start it while you play. Only keep it if you trust where this download came from. You can untick it under “Choose files”.');
  const ty=typesOf({files:PLAN.files.map(x=>x.r)});
  $('#asum').innerHTML=`<div class="ir"><b>Detected</b><span>${esc(ty.length?ty.join(', '):s(PLAN.files.length))}</span></div>`+rows.join('')+wl.map(w=>`<div class="wn">⚠ ${esc(w)}</div>`).join('');
  K3.forEach(([k,id])=>{const el=$('#'+id),lab=el.closest('.dopt'),n=PLAN.files.filter(x=>x.c===k);
   el.disabled=!g;lab.classList.toggle('dis',!g);
-  $('#'+id+'H').textContent=!g?'Scan the folder that contains gta_sa.exe to use this.':n.length?`This package has files that only work in the GTA folder (${ex(n)}). Tick this only if the readme says so.`:'Rarely needed. Tick this only if the readme says to copy files there.'});
+  $('#'+id+'H').textContent=!g?'Scan the folder that contains gta_sa.exe to use this.':n.some(x=>x.core)?'CLEO was detected: cleo.asi and its folders are always installed in the GTA folder, no need to tick this.':n.length?`This package has files that only work in the GTA folder (${ex(n)}). Tick this only if the readme says so.`:'Rarely needed. Tick this only if the readme says to copy files there.'});
  $('#erow').hidden=!PLAN.ess;
  const nameLab=document.querySelector('label[for="mname"]');
- if(nameLab)nameLab.style.display=PLAN.base?'none':'block';
- $('#mname').style.display=PLAN.base?'none':'';
+ if(nameLab)nameLab.style.display=(PLAN.base||!mlF.length||(!root&&!baseInstall))?'none':'block';
+ $('#mname').style.display=(PLAN.base||!mlF.length||(!root&&!baseInstall))?'none':'';
  if(PLAN.base){$('#destbox').hidden=true;$('#inex').checked=false;const nestLab=$('#inex').closest('label');if(nestLab)nestLab.hidden=true}
  if(PLAN.ess){K3.forEach(([k,id])=>{const el=$('#'+id),lab=el.closest('.dopt');if(k==='root')el.checked=true;el.disabled=!g;lab.classList.toggle('dis',!g)});
   $('#dRootH').textContent='Essentials Pack detected: every file is installed here, on top of the files already in the game folder.'+(g?'':' Scan the game folder first.');
@@ -86,7 +86,7 @@ function drawPlan(){if(!PLAN)return;const R=route(),g=gameDir(),nm=cleanName();
  const tg={ml:'',root:'[GTA] ',scripts:'[scripts] ',cleo:'[CLEO] '},lines=[];
  ['ml','root','scripts','cleo'].forEach(k=>R[k].forEach(x=>lines.push(tg[k]+x.to)));
  $('#plist').innerHTML=lines.slice(0,80).map(esc).join('<br>')+(lines.length>80?`<br>…and ${lines.length-80} more`:'');
- $('#ok').disabled=!((root||baseInstall)&&nI>0&&(!mlF.length||nm));$('#ok').textContent=typeof qLabel==='function'?qLabel():'Install';exclK3()}
+ $('#ok').disabled=!(((root||baseInstall)&&nI>0&&(!mlF.length||nm))||(!root&&!baseInstall&&!!g&&nI-mlF.length>0));$('#ok').textContent=typeof qLabel==='function'?qLabel():'Install';exclK3()}
 /* only one of GTA root / scripts / CLEO can be ticked: the other two are greyed out */
 function exclK3(){const g=gameDir(),on=K3.find(([k,id])=>$('#'+id).checked);
  K3.forEach(([k,id])=>{const el=$('#'+id),lab=el.closest('.dopt'),off=!g||(!!on&&on[1]!==id);el.disabled=off;lab.classList.toggle('dis',off)})}
@@ -204,7 +204,7 @@ async function openArchive(file,depth=0,fb){
  for(;;){bz.hidden=false;bz.textContent=`Opening ${nm}…`;$('#ok').disabled=true;
   r=await window.__native.extract(file,pw);bz.hidden=true;
   if(r&&r.needPassword){
-   const p=await ask({title:'Password required',text:pw&&r.wrong?'That password didn’t work. Try again.':`“${nm}” is password protected. Download pages and readmes usually say what the password is.`,input:true,password:true,placeholder:'Password',ok:'Unlock'});
+   const p=typeof askArchivePassword==='function'?await askArchivePassword(file,nm,!!(pw&&r.wrong)):await ask({title:'Password required',text:pw&&r.wrong?'That password didn’t work. Try again.':`“${nm}” is password protected. Download pages and readmes usually say what the password is.`,input:true,password:true,placeholder:'Password',ok:'Unlock'});
    if(p===null)return;pw=p;continue}
   break}
  if(!r||!r.ok)return notice('Couldn’t open the archive',(r&&r.error)||'Unknown error');
@@ -220,7 +220,7 @@ async function take(files){
  if(files.length===1&&ARCH_RE.test(files[0].name)&&!rp(files[0]).includes('/')){const p=pathOf(files[0]);if(p)return openArchive(p)}
  clearTmps();await loadPackage(files.map(f=>({rel:rp(f)||f.name,abs:pathOf(f),file:f})),'')}
 $('#inst').onclick=()=>{const base=baseInstall;clearTmps();pend=null;PLAN=null;baseInstall=base;if(typeof qReset==='function')qReset();['#asum','#destbox','#hrow','#erow','#ibusy','#pickbox'].forEach(x=>$(x).hidden=true);rdReset();
- $('#plist').textContent=base?'Choose a .zip, .rar or .7z archive, or an extracted folder.':(root?'':'Mod Loader is not installed yet. Install it first (Version & Essentials card).');
+ $('#plist').textContent=base?'Choose a .zip, .rar or .7z archive, or an extracted folder.':(root?'':(gameDir()?'Mod Loader was not found. You can still install files that belong in the game folder (CLEO, scripts, plugins ...). Mods for modloader need Mod Loader first (Version & Essentials card).':'Mod Loader is not installed yet. Install it first (Version & Essentials card).'));
  const h2=dlg.querySelector('h2');if(h2)h2.textContent=base?(base.kind==='ess'?'Install Essentials Pack':'Install Mod Loader'):'Install mod';
  const nameLab=document.querySelector('label[for="mname"]');if(nameLab)nameLab.style.display='';
  $('#mname').style.display='';
@@ -250,8 +250,8 @@ async function undoInstall(J,quiet){
  for(const r of J.replaced){try{await fsN.promises.copyFile(r.bk,r.abs)}catch(e){}}
  if(J.mlTop)refreshMod(J.mlTop);undoReset();render();runChecks();if(!quiet)toast('Install undone')}
 /*SAMM-MULTI-INSTALL: runInstall(auto). auto = true: no questions (49-multi-install.js), failures come back as {err}; a finished install returns {J,bdir} while a queue is running*/
-async function runInstall(auto){if(!pend||!PLAN||(!root&&!baseInstall))return;
- /*OVERWRITE-MOD*/let n=cleanName(),ow=false;const R=route(),mlF=R.ml.filter(x=>x.c!=='doc'),g=gameDir();
+async function runInstall(auto){if(!pend||!PLAN||(!root&&!baseInstall&&!gameDir()))return;
+ /*OVERWRITE-MOD*/let n=cleanName(),ow=false;const R=route(),mlF=(!root&&!baseInstall)?[]:R.ml.filter(x=>x.c!=='doc'),g=gameDir();
  const nest=$('#inex').checked&&mlF.length>0,dest=nest?$('#exsel').value:'',parts=dest.split('/'),tm=nest?S.mods.find(m=>m.name===parts[0]):null,sub=parts.slice(1).join('/'),rel=(sub?sub+'/':'')+n;
  if(mlF.length){
   if(!n)return toast('Give the mod a name');
@@ -271,7 +271,7 @@ async function runInstall(auto){if(!pend||!PLAN||(!root&&!baseInstall))return;
  const mlDirP=mlRoot&&mlF.length?pathN.join(mlRoot,...mlBase.split('/')):null,inMl=o=>mlDirP&&!pathN.relative(mlDirP,o.dst).startsWith('..');
  const exist=ops.filter(o=>fsN.existsSync(o.dst)&&!(ow&&inMl(o)));
  if(exist.length&&!auto&&!await ask({title:`Replace ${exist.length} existing file${exist.length===1?'':'s'}?`,text:`${exist.slice(0,6).map(o=>pathN.basename(o.dst)).join(', ')}${exist.length>6?'…':''} already exist${exist.length===1?'s':''} in your game folders. The originals are backed up first, and “Undo install” puts them back.`,ok:'Replace'}))return;
- const J={name:mlF.length?n:PLAN.name,created:[],replaced:[],mlTop:mlF.length?(nest?parts[0]:n):'',stamp:Date.now().toString(36)},bdir=pathN.join(window.__native.userData,'install-backups',S.curInst||'default',J.stamp);
+ const J={name:mlF.length?n:PLAN.name,created:[],replaced:[],mlTop:mlF.length?(nest?parts[0]:n):'',stamp:Date.now().toString(36)},bdir=pathN.join(IB.dir(),J.stamp);
  const b=$('#ok');b.disabled=true;b.textContent='Copying…';let done=0;
  try{
   for(const o of ops){

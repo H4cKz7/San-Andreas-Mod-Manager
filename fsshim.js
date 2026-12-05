@@ -42,6 +42,7 @@ window.__native={
  pickArchive:()=>ipcRenderer.invoke('pick-archive'),
  extract:(file,pw)=>ipcRenderer.invoke('archive-extract',file,pw),
  cleanTmp:d=>ipcRenderer.invoke('archive-clean',d),
+ peek:f=>ipcRenderer.invoke('archive-peek',String(f)),
  updCheck:m=>ipcRenderer.invoke('upd-check',!!m),
  updState:()=>ipcRenderer.invoke('upd-state'),
  updDownload:()=>ipcRenderer.invoke('upd-download'),
