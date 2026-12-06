@@ -35,10 +35,26 @@ async function buildPlan(items,fb){
   const have=re=>[...G].some(n=>re.test(n))||P.files.some(f=>re.test(base(f).toLowerCase()));
   if(/silent ?patch/i.test(req)&&!have(/silentpatch.*\.asi$/))warns.push('The readme mentions SilentPatch, which wasn’t found in your game folder.');
   if(/limit adjuster|fastman|open limit/i.test(req)&&!have(/limit\s*adjuster.*\.asi$/))warns.push('The readme mentions a limit adjuster, but none was found in your game folder.')}
- const plan={...P,warns,gen,strip};if(baseInstall){const err=applyBasePlan(plan,baseInstall.kind);if(err)plan.baseErr=err}await markVersions(plan);return plan}
+ const plan={...P,warns,gen,strip,dest:{}};if(baseInstall){const err=applyBasePlan(plan,baseInstall.kind);if(err)plan.baseErr=err}await markVersions(plan);return plan}
 const cleanName=()=>$('#mname').value.trim().replace(/[\\/:*?"<>|]/g,'');
 function uniqueName(n,keep){n=n.replace(/[\\/:*?"<>|]/g,'').trim()||'New mod';const has=x=>S.mods.some(m=>m.name.toLowerCase()===x.toLowerCase());
  if(keep||!has(n))return n;let i=2;while(has(`${n} (${i})`))i++;return `${n} (${i})`}
+/*SAMM-PATCH-DEST: every folder can go to its own place (Choose files); the tags always show where a file really goes*/
+const BASS_RE=/^bass\w*\.dll$/i,DEST_LBL={ml:'modloader mod folder',root:'GTA folder',scripts:'scripts folder',cleo:'CLEO folder'},DEST_TAG={root:'GTA folder',scripts:'scripts folder',cleo:'CLEO folder'};
+/* where a file goes when one of its parent folders got its own destination under “Choose files” (deepest folder wins) */
+function destFor(x){const D=PLAN&&PLAN.dest;if(!D||x.c==='doc'||x.c==='ml_ess'||x.exe)return null;
+ let best='';for(const k in D)if(k.length>best.length&&x.r.startsWith(k+'/'))best=k;
+ if(!best)return null;const t=D[best],nm=best.slice(best.lastIndexOf('/')+1);
+ if(t==='ml')return{k:'ml',to:x.r};
+ /* the folder itself goes into the target folder; a folder that is already called scripts / cleo is poured into it */
+ return{k:t,to:x.r.slice((t==='scripts'||t==='cleo')&&nm.toLowerCase()===t?best.length+1:best.lastIndexOf('/')+1)}}
+function destSel(p){return pkDestHtml(p)} /*SAMM-ADDON-DESTMENU: custom drop-down, see 56-installer-dest-menu.js*/
+/* tag of a file in “Choose files”: where it really goes now (folder menus + the three boxes), not where it was detected */
+function destTag(f){if(f.c==='doc')return'<span class="tag">readme</span>';const w=PLAN&&PLAN._w&&PLAN._w.get(f.k);
+ return w&&DEST_TAG[w]?'<span class="tag warn dst">'+DEST_TAG[w]+'</span>':'<span class="dst"></span>'}
+function pkTags(){const b=$('#pklist');if(!b||!PLAN)return;
+ b.querySelectorAll('input[data-k]').forEach(i=>{const f=PLAN.files[+i.dataset.k],row=i.closest('.pkr'),t=row&&row.querySelector('.dst');if(!f||!t)return;
+  const h=destTag(f),tmp=document.createElement('template');tmp.innerHTML=h;const n=tmp.content.firstElementChild;if(n&&n.textContent!==t.textContent)t.replaceWith(n)})}
 /* final placement = detected placement + the three checkboxes */
 function route(){
  const T={};K3.forEach(([k,id])=>T[k]=$('#'+id).checked&&!$('#'+id).disabled);
@@ -51,10 +67,13 @@ function route(){
   if(x.c==='ml_ess'){R.root.push({...x,to:x.d});return}
   if(x.exe){R.root.push({...x,to:x.d});return}
   if(x.c==='doc'){if(left.includes('ml'))R.ml.push(x);return}
+  /*SAMM-PATCH-DEST*/{const ov=destFor(x);if(ov){R[ov.k].push({...x,to:ov.to});return}}
+  /*SAMM-PATCH-BASS: bass.dll that comes with CLEO is still just a file: when one of the three boxes is ticked it goes where that box says, like everything else*/
+  if(x.core&&x.c==='root'&&left[0]!=='ml'&&BASS_RE.test(x.r.split('/').pop())){const k=left[0];R[k].push({...x,to:k==='root'?x.d:(k==='cleo'||k==='scripts'?x.r.replace(new RegExp('^'+k+'/','i'),''):x.r)});return}
   /*SAMM-CLEO-CORE*/if(x.core&&x.c==='root'){R.root.push({...x,to:x.d});return}if(x.c!=='ml'&&T[x.c]){R[x.c].push({...x,to:x.d});return}
   left.forEach(k=>R[k].push({...x,to:k==='cleo'||k==='scripts'?x.r.replace(new RegExp('^'+k+'/','i'),''):x.r}))});
  R.ml.forEach(x=>{if(!x.to)x.to=x.r});if(!R.ml.some(x=>x.c!=='doc'))R.ml=[];return R}
-function drawPlan(){if(!PLAN)return;const R=route(),g=gameDir(),nm=cleanName();
+function drawPlan(){if(!PLAN)return;const R=route(),g=gameDir(),nm=cleanName();/*SAMM-PATCH-DEST*/PLAN._w=new Map();['ml','root','scripts','cleo'].forEach(t=>R[t].forEach(x=>{if(x.k!==undefined)PLAN._w.set(x.k,t)}));
  const s=n=>n+' file'+(n===1?'':'s'),ex=a=>a.slice(0,3).map(x=>x.r.split('/').pop()).join(', ')+(a.length>3?'…':'');
  const mlF=R.ml.filter(x=>x.c!=='doc'),docs=R.ml.length-mlF.length,rows=[],wl=[...PLAN.warns,...pkMulti()];
  const row=(t,d)=>`<div class="ir"><b title="${esc(t)}">${esc(t)}</b><span>${esc(d)}</span></div>`;
@@ -85,8 +104,8 @@ function drawPlan(){if(!PLAN)return;const R=route(),g=gameDir(),nm=cleanName();
   $('#hpre').textContent=g2.text}
  const tg={ml:'',root:'[GTA] ',scripts:'[scripts] ',cleo:'[CLEO] '},lines=[];
  ['ml','root','scripts','cleo'].forEach(k=>R[k].forEach(x=>lines.push(tg[k]+x.to)));
- $('#plist').innerHTML=lines.slice(0,80).map(esc).join('<br>')+(lines.length>80?`<br>…and ${lines.length-80} more`:'');
- $('#ok').disabled=!(((root||baseInstall)&&nI>0&&(!mlF.length||nm))||(!root&&!baseInstall&&!!g&&nI-mlF.length>0));$('#ok').textContent=typeof qLabel==='function'?qLabel():'Install';exclK3()}
+ $('#plist').innerHTML=pkListHtml(lines);/*SAMM-ADDON-DESTMENU: collapsible, see 56-installer-dest-menu.js*/
+ $('#ok').disabled=!(((root||baseInstall)&&nI>0&&(!mlF.length||nm))||(!root&&!baseInstall&&!!g&&nI-mlF.length>0));$('#ok').textContent=typeof qLabel==='function'?qLabel():'Install';exclK3();pkTags()}
 /* only one of GTA root / scripts / CLEO can be ticked: the other two are greyed out */
 function exclK3(){const g=gameDir(),on=K3.find(([k,id])=>$('#'+id).checked);
  K3.forEach(([k,id])=>{const el=$('#'+id),lab=el.closest('.dopt'),off=!g||(!!on&&on[1]!==id);el.disabled=off;lab.classList.toggle('dis',off)})}
@@ -119,7 +138,7 @@ function pkView(){const q=pkQ(),hit=f=>!q||f.r.toLowerCase().includes(q);
  return{groups:PLAN.groups.filter(g=>g.some(hit)),
   plain:PLAN.files.filter(f=>f.grp===undefined&&hit(f)).sort((a,b)=>a.r.localeCompare(b.r,undefined,{numeric:true,sensitivity:'base'}))}}
 function pkRow(f){const on=!PLAN.off.has(f.k),g=f.grp!==undefined?PLAN.groups[f.grp]:null;
- const tag=(f.c==='doc'?'<span class="tag">readme</span>':f.c==='root'?'<span class="tag warn">GTA folder</span>':'')+(f.bin?'<span class="tag warn">program (.exe)</span>':'')+(g&&g[0]===f?'<span class="tag st">suggested</span>':'')+(f.same?'<span class="tag">identical copy</span>':'');
+ const tag=destTag(f)+(f.bin?'<span class="tag warn">program (.exe)</span>':'')+(g&&g[0]===f?'<span class="tag st">suggested</span>':'')+(f.same?'<span class="tag">identical copy</span>':'');
  return `<label class="pkr"><input type="checkbox" data-k="${f.k}"${on?' checked':''}><span class="nm" title="${esc(f.r)}">${esc(f.r)}</span>${tag}</label>`}
 // groups where more than one version is ticked, as a warning text for the install summary
 function pkMulti(){if(!PLAN||!PLAN.groups)return[];
@@ -141,10 +160,10 @@ function drawPick(first){const box=$('#pickbox');if(!PLAN){box.hidden=true;retur
  h+=pkTree(v.plain,room);v.plain.length=Math.min(v.plain.length,room);
  if(v.plain.length>room)h+='<div class="stats" style="padding:8px 10px">…and '+(v.plain.length-room)+' more. Search to narrow the list. “All” and “None” include them.</div>';
  if(!h)h='<div class="stats" style="padding:8px 10px">No files match</div>';
- $('#pklist').innerHTML=h;$('#pklist').querySelectorAll('input[data-st="2"]').forEach(i=>i.indeterminate=true);pkStat()}
+ $('#pklist').innerHTML=h;$('#pklist').querySelectorAll('input[data-st="2"]').forEach(i=>i.indeterminate=true);pkStat();/*SAMM-ADDON-DESTMENU*/pkDestInit()}
 // ---- Choose files as a folder tree ----
 function pkTreeRow(f,d){const on=!PLAN.off.has(f.k),bt=f.bin?'<span class="tag warn">program (.exe)</span>':'';
- const tag=(f.c==='doc'?'<span class="tag">readme</span>':f.c==='root'?'<span class="tag warn">GTA folder</span>':'')+(f.same?'<span class="tag">identical copy</span>':'');
+ const tag=destTag(f)+(f.same?'<span class="tag">identical copy</span>':'');
  return `<label class="pkr" style="--d:${d}"><span class="pkc"></span><input type="checkbox" data-k="${f.k}"${on?' checked':''}><span class="nm" title="${esc(f.r)}">${esc(f.r.split('/').pop())}</span>${bt}${tag}${f.c==='doc'&&typeof rdBtn==='function'?rdBtn(f):''}</label>`}
 function pkTree(files,room){if(!files.length)return'';
  PLAN.pkx=PLAN.pkx||{};const q=pkQ(),root={d:{},f:[],all:[]};
@@ -157,7 +176,7 @@ function pkTree(files,room){if(!files.length)return'';
   for(const k of Object.keys(n.d).sort(cmp)){
    if(rows>=room){cut=true;return}
    const c=n.d[k],open=isOpen(c.p),el=c.all.filter(f=>!f.same),on=el.filter(f=>!PLAN.off.has(f.k)).length,st=!el.length||!on?0:on===el.length?1:2;rows++;
-   h+=`<div class="pkf${open?' open':''}" data-p="${esc(c.p)}" style="--d:${d}"><span class="pkc">${CV}</span><input type="checkbox" data-fp="${esc(c.p)}" data-st="${st}"${st===1?' checked':''} aria-label="Select the folder ${esc(k)}"><span class="pkfi">${FO}</span><span class="nm" title="${esc(c.p)}">${esc(k)}</span><span class="pkn">${c.all.length} file${c.all.length===1?'':'s'}</span></div>`;
+   h+=`<div class="pkf${open?' open':''}" data-p="${esc(c.p)}" style="--d:${d}"><span class="pkc">${CV}</span><input type="checkbox" data-fp="${esc(c.p)}" data-st="${st}"${st===1?' checked':''} aria-label="Select the folder ${esc(k)}"><span class="pkfi">${FO}</span><span class="nm" title="${esc(c.p)}">${esc(k)}</span><span class="pkn">${c.all.length} file${c.all.length===1?'':'s'}</span>${destSel(c.p)}</div>`;
    if(open)draw(c,d+1)}
   for(const f of n.f.slice().sort((a,b)=>cmp(a.r,b.r))){if(rows>=room){cut=true;return}rows++;h+=pkTreeRow(f,d)}};
  draw(root,0);
@@ -172,7 +191,7 @@ function pkFolder(p,on){const q=pkQ(),under=PLAN.files.filter(f=>f.r.startsWith(
   if(multi)mem.forEach(o=>PLAN.off.delete(o.k));
   else if(!g.some(o=>!PLAN.off.has(o.k))){mem.sort((a,b)=>g.indexOf(a)-g.indexOf(b));PLAN.off.delete(mem[0].k)}})}
 function pkRedraw(){const l=$('#pklist'),st=l.scrollTop;drawPick();l.scrollTop=st}
-$('#pklist').addEventListener('click',e=>{if(!PLAN)return;const r=e.target.closest('.pkf');if(!r||e.target.closest('input')||pkQ())return;
+$('#pklist').addEventListener('click',e=>{if(!PLAN)return;const r=e.target.closest('.pkf');if(!r||e.target.closest('input,select,.cdd')||pkQ())return;
  PLAN.pkx=PLAN.pkx||{};PLAN.pkx[r.dataset.p]=!r.classList.contains('open');pkRedraw()});
 $('#pklist').addEventListener('change',e=>{const t=e.target;if(!PLAN||t.dataset.fp==null)return;
  pkFolder(t.dataset.fp,t.checked);pkRedraw();drawPlan()});
@@ -233,7 +252,9 @@ $('#ff').onchange=e=>{const f=[...e.target.files];e.target.value='';/* SAMM-MULT
  {const d=!baseInstall&&typeof qFolderOf==='function'?qFolderOf(f):null;if(d)return qGo([{p:d,kind:'dir'}])}take(f)};
 ['#mname'].forEach(x=>$(x).addEventListener('input',drawPlan));
 ['#inex','#exsel'].forEach(x=>$(x).addEventListener('change',drawPlan));
-$('#destbox').addEventListener('change',drawPlan);$('#hrow').addEventListener('change',drawPlan);$('#erow').addEventListener('change',drawPlan);
+$('#destbox').addEventListener('change',drawPlan);
+/*SAMM-PATCH-DEST*/$('#pklist').addEventListener('change',e=>{const t=e.target;if(!PLAN||t.dataset.fd==null)return;
+ PLAN.dest=PLAN.dest||{};if(t.value)PLAN.dest[t.dataset.fd]=t.value;else delete PLAN.dest[t.dataset.fd];drawPlan();pkRedraw()});$('#hrow').addEventListener('change',drawPlan);$('#erow').addEventListener('change',drawPlan);
 const dr=$('#drop');
 dr.ondragover=e=>{e.preventDefault();dr.classList.add('hov')};dr.ondragleave=()=>dr.classList.remove('hov');
 dr.ondrop=async e=>{e.preventDefault();dr.classList.remove('hov');if(QS.on)return;

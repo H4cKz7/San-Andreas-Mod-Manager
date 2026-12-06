@@ -1,0 +1,27 @@
+/* SA Mod Manager - 20-installer-dest-menu.css: the folder destination drop-down in the installer's "Choose files" tree (56-installer-dest-menu.js) and the collapsible list of files that will be installed, same look as the other custom drop-downs (loaded after 19-installer-dest.css) */
+/* the tree never scrolls sideways: long names are cut with … instead */
+#pklist.pkl{overflow-x:hidden}
+#pklist .pkf,#pklist .pkr{padding-top:2px;padding-bottom:2px;gap:6px}
+.pkf .pkdd{position:relative;display:block;flex:0 0 auto;width:92px;min-width:0;max-width:92px;margin:0 0 0 4px;font:11px Archivo,system-ui,sans-serif}
+.pkf .pkdd>.ddb{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;min-width:0;height:20px;min-height:0;margin:0;padding:0 6px 0 8px;font:inherit;line-height:1;color:var(--mut);background:var(--panel2);border:1px solid var(--line);border-radius:6px;box-shadow:0 2px 0 var(--lip);cursor:pointer}
+.pkf .pkdd>.ddb .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.pkf .pkdd>.ddb svg{flex:none;width:10px;height:10px}
+.pkf .pkdd>.ddb:is(:hover,:focus-visible),.pkf .pkdd>.ddb[aria-expanded=true]{border-color:var(--acc);outline:none}
+.pkf .pkdd.set>.ddb{border-color:var(--acc);color:var(--acc);background:var(--accbg)}
+/* the list (fixed-positioned by placeMenu, so the scrolling tree does not clip it). Hints wrap instead of being cut off */
+.pkdd>.ddm{min-width:268px!important;max-width:min(320px,calc(100vw - 24px))!important;padding:4px;font:12px Archivo,system-ui,sans-serif;font-weight:400;text-align:left;white-space:normal;cursor:default}
+.pkdd>.ddm .ddi{display:flex;align-items:flex-start;gap:8px;padding:5px 8px;cursor:pointer}
+.pkdd>.ddm .ddi .ck{flex:none;margin-top:3px}
+.pkdd>.ddm .ddi .nmx{display:flex;flex-direction:column;align-items:flex-start;gap:1px;flex:1 1 auto;width:auto;min-width:0;max-width:none;margin:0;padding:0;text-indent:0;text-align:left;white-space:normal;overflow:visible;text-overflow:clip}
+.pkdd>.ddm .ddi .ddt{display:block;margin:0;padding:0;text-indent:0;text-align:left;font-weight:600;white-space:normal;overflow:visible;text-overflow:clip}
+.pkdd>.ddm .ddi .ddh{display:block;position:static;margin:0;padding:0;text-indent:0;text-align:left;color:var(--mut);font-size:11px;line-height:1.3;white-space:normal;overflow:visible;text-overflow:clip}
+.pkdd>.ddm .ddi.dis{opacity:.5;cursor:not-allowed}
+.pkdd>.ddm .ddi.dis:hover{background:none!important;color:inherit}
+/* the hint above the tree */
+.pkdreset{margin-left:6px;padding:0;border:0;background:none;color:var(--acc);font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.pkdreset[hidden]{display:none}
+/* "Files that will be installed" drop-down: the heading uses the dialog's font like "Choose files", only the file names are monospace */
+#plist:has(#pld){font:inherit;color:inherit;margin:0;padding:0;border:0;background:none;box-shadow:none;max-height:none;overflow:visible}
+#pld{margin:10px 0 0}
+/* the box inside is the same scroll box as in "Choose files" (.pkl in 07-installer.css): one scrollbar, nothing else scrolls */
+#pld .pldl{padding:6px 10px;font:12px "JetBrains Mono",ui-monospace,Consolas,monospace;color:var(--mut);overflow-wrap:anywhere}

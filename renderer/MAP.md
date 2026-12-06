@@ -101,15 +101,15 @@ undo / redo of unsaved profile changes (header buttons)
 install into an existing mod folder option
 - functions: fillEx, exUi
 
-### 20-installer-pure.js  (9.2 KB)
+### 20-installer-pure.js  (9.4 KB)
 PURE install logic: classify(), scanLines(), pickLines() (no DOM)
 - functions: cleanPath, fixName, stripWrap, coreName, cleoCore, classify, scanLines, pickLines
 - top-level consts/vars: JUNK, DOC_EXT, DOC_NAME, DOC_RM, isDoc, PROG, ARCH_RE, SETUP_EXE, ROOT_RE, ROOTDIR, KEEPDIR, GENERIC, GENERIC2, NUMRE, ORIG, IDERE, FLATFIX, BADCH, CORE_ASI, CORE_FILE, CORE_DIR
 
-### 21-installer.js  (32.3 KB)
+### 21-installer.js  (34.8 KB)
 Install mod dialog: archives, plan, file picker tree, copy, undo install
-- functions: readText*, buildPlan*, uniqueName, route, drawPlan, exclK3, verOf, sameBytes*, markVersions*, pkView, pkRow, pkMulti, pkUi, pkStat, drawPick, pkTreeRow, pkTree, pkFolder, pkRedraw, loadPackage*, clearTmps, openArchive*, take*, undoInstall*, runInstall*
-- top-level consts/vars: pend, PLAN, ARCH, baseInstall, dlg, K3, LBL, pathOf, gfiles, cleanName, VER_EXT, ALT_RE, cmpVer, rankFiles, PKT, pkQ, dr
+- functions: readText*, buildPlan*, uniqueName, destFor, destSel, destTag, pkTags, route, drawPlan, exclK3, verOf, sameBytes*, markVersions*, pkView, pkRow, pkMulti, pkUi, pkStat, drawPick, pkTreeRow, pkTree, pkFolder, pkRedraw, loadPackage*, clearTmps, openArchive*, take*, undoInstall*, runInstall*
+- top-level consts/vars: pend, PLAN, ARCH, baseInstall, dlg, K3, LBL, pathOf, gfiles, cleanName, BASS_RE, DEST_LBL, DEST_TAG, VER_EXT, ALT_RE, cmpVer, rankFiles, PKT, pkQ, dr
 
 ### 22-scan.js  (19.0 KB)
 folder scan, modloader.ini / profile reading and writing, Save, restore on start
@@ -149,7 +149,7 @@ styled tooltips replacing the native title popups
 - functions: tipOff, tipShow
 - top-level consts/vars: tipEl, tipT, tipFor, tipOpen
 
-### 30-updater.js  (4.0 KB)
+### 30-updater.js  (4.7 KB)
 Update button in the title bar (GitHub releases)
 - top-level consts/vars: UPD
 
@@ -163,7 +163,7 @@ the config editor reopens the last file, view and scroll position (per installat
 - functions: emCapture, emRestore*, edLaunch*
 - top-level consts/vars: EM
 
-### 33-folder-tools.js  (17.1 KB)
+### 33-folder-tools.js  (17.2 KB)
 Rescan chevron menu (open game folder) and the Root cleo / scripts dialog
 - functions: gameOpenDir, openFolderPlain, rvScan*, rvDraw, rvPaint, rvRowEl, rvAllowed, rvDrop, rvHoverOpen, rvAfter, rvDelete*, rvScopeUi, rvScope
 - top-level consts/vars: rsMenu, RV, rvRootT
@@ -265,6 +265,11 @@ the installer's password prompt also shows what can be read WITHOUT the password
 - functions: pkpBody, askArchivePassword*
 - top-level consts/vars: PKP_HINT, PKP_PRE, PKP_CACHE, pkpHtml
 
+### 56-installer-dest-menu.js  (3.6 KB)
+the folder destination menu in the installer's "Choose files" tree is a custom drop-down (cdd) with short names and a hint under each choice
+- functions: pkDestOpts, pkDestHtml, pkDestInit, pkListHtml
+- top-level consts/vars: PKD_NAME, pkdOpen0
+
 (`name*` = async function)
 
 ## CSS (renderer/css), loaded in this order, later files override earlier ones
@@ -286,3 +291,5 @@ the installer's password prompt also shows what can be read WITHOUT the password
 - **16-theme-zoom.css** (2.4 KB): theme-coloured text selection and the title bar zoom control (52-zoom.js)
 - **17-card-buttons.css** (4.1 KB): accent hover on sidebar card, config editor and dialog buttons, Modloader settings Refresh key fits the card, Plugins card fields get the Max log size focus look
 - **18-dropdown-menus.css** (1.8 KB): Game, Profile and Sort by drop-downs (and the other drop-down lists) follow the Tools menu's hover look and animation, custom drop-downs (.cdd) like the Refresh key get the accent text on hover too
+- **19-installer-dest.css** (0.5 KB): per-folder destination menu in the installer's "Choose files" tree (21-installer.js)
+- **20-installer-dest-menu.css** (3.2 KB): the folder destination drop-down in the installer's "Choose files" tree (56-installer-dest-menu.js) and the collapsible list of files that will be installed, same look as the other custom drop-downs

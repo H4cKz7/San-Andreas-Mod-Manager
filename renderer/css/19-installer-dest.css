@@ -1,0 +1,5 @@
+/* SA Mod Manager - 19-installer-dest.css: per-folder destination menu in the installer's "Choose files" tree (21-installer.js) */
+.pkf .pkdest{margin-left:8px;flex:0 0 auto;max-width:180px;font-size:11px;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:inherit;cursor:pointer}
+.pkf .pkdest:hover,.pkf .pkdest:focus-visible{border-color:var(--acc);outline:none}
+.pkf .pkdest.set{border-color:var(--acc);color:var(--acc)}
+.pkf .pkdest option{background:var(--panel2);color:inherit}

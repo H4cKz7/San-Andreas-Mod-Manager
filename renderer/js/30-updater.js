@@ -14,9 +14,13 @@ const UPD={s:{phase:'idle',version:'',pct:0,notes:'',portable:false,current:''},
   const m={current:'You’re up to date (v'+(r.version||'')+')',dev:'Updates only work in the installed app, not when running from source',
    busy:'An update check or download is already running',error:'Update failed: '+(r.message||'unknown error')}[r.status];
   if(m)toast(m)},
+ /*SAMM-PATCH-UPD-MD: ask() and RN already render markdown, but the notes the app receives can arrive stripped to plain text (no bullets, headings or bold). So the raw markdown body of the release is read from GitHub first, and the received notes are only the fallback*/
+ async fetchNotes(v){const c=new AbortController(),t=setTimeout(()=>c.abort(),5000);
+  try{for(const tag of['v'+v,String(v)]){const r=await fetch('https://api.github.com/repos/H4cKz7/San-Andreas-Mod-Manager/releases/tags/'+encodeURIComponent(tag),{headers:{Accept:'application/vnd.github+json'},signal:c.signal});
+   if(r.ok){const j=await r.json();return j&&j.body?String(j.body):''}}}catch(e){}finally{clearTimeout(t)}return''},
  async offer(s){const n=this.note(s.notes),head='SA Mod Manager v'+s.version+' is available (you have v'+s.current+').',
    foot=s.portable?'You are using the portable version, so the new build has to be downloaded and swapped in by hand.':'It will be downloaded now. You will be asked again before it is installed.';
-  let html='';try{if(typeof RN!=='undefined')html=RN.dialog(head,s.md||s.notes,foot)}catch(e){html='';console.error('Release notes could not be rendered:',e)}
+  let html='';try{if(typeof RN!=='undefined')html=RN.dialog(head,s.md||await this.fetchNotes(s.version)||s.notes,foot)}catch(e){html='';console.error('Release notes could not be rendered:',e)}
   const ok=await ask(Object.assign({title:'Update available',ok:s.portable?'Open download page':'Download'},html?{html}:{text:head+(n?'\n\n'+n:'')+'\n\n'+foot}));
   if(!ok)return;
   if(s.portable){window.__native.updOpen();return}

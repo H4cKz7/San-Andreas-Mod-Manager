@@ -71,7 +71,7 @@ function rvDraw(){const box=$('#rootlist');if(!box)return;
  const asiRow=a=>'<div class="edr rva"'+attrs('::',a.name,0,a.abs)+' draggable="true" title="'+esc(a.name)+'"><span class="ext asi">asi</span><span class="nm">'+esc(a.name)+'</span><button class="btn sm eb" data-show>Show</button>'+TRB+'<small>'+fmtSize(a.size)+'</small></div>';
  /* other files in the game root (gta_sa.exe, .dll, .txt ...): view only. They have no data-it, so they can't be selected, dragged or trashed */
  const othShow=(F==='all'||F==='root')?oth.filter(a=>!q||a.name.toLowerCase().includes(q)):[];
- const othRow=a=>'<div class="edr rvo" data-abs="'+esc(a.abs)+'" title="'+esc(a.name)+'"><span class="ext '+esc(a.ext)+'">'+esc(a.ext||'file')+'</span><span class="nm">'+esc(a.name)+'</span>'+(/^(ini|json|jsonc)$/.test(a.ext)?'<button class="btn sm eb" data-edit>Edit</button>':'')+'<button class="btn sm eb" data-show>Show</button><small>'+fmtSize(a.size)+'</small></div>';
+ const othRow=a=>'<div class="edr rva"'+attrs('::',a.name,0,a.abs)+' draggable="true" title="'+esc(a.name)+'"><span class="ext '+esc(a.ext)+'">'+esc(a.ext||'file')+'</span><span class="nm">'+esc(a.name)+'</span>'+(/^(ini|json|jsonc)$/.test(a.ext)?'<button class="btn sm eb" data-edit>Edit</button>':'')+'<button class="btn sm eb" data-show>Show</button>'+(/\.exe$/i.test(a.name)?'':TRB)+'<small>'+fmtSize(a.size)+'</small></div>';
  const kids=tops.map(html).join('')+[...asiShow.map(a=>[a.name,asiRow(a)]),...othShow.map(a=>[a.name,othRow(a)])].sort((x,y)=>x[0].localeCompare(y[0],undefined,{numeric:true})).map(x=>x[1]).join('');
  const rootN=tops.reduce((s,d)=>s+d.n,0)+asiShow.length+othShow.length;
  const rootOpen=!!q||RV.open['@root']!==false;
@@ -87,7 +87,7 @@ function rvRowEl(it){const b=$('#rootlist');if(!b)return null;return[...b.queryS
 /* what may go where: cleo / scripts themselves never move, nothing from there becomes a mod, and whole mod folders do not go into cleo / scripts */
 function rvAllowed(it,tgt){const itRoot=it.mod.startsWith('::'),tRoot=!!tgt.mod&&tgt.mod.startsWith('::');
  if(/^::modloader$/i.test(it.mod)||/^::modloader$/i.test(tgt.mod||''))return false;
- if(tgt.mod==='::'&&!tgt.rel)return!it.dir&&/\.asi$/i.test(it.rel||'');
+ if(tgt.mod==='::'&&!tgt.rel)return!it.dir; /*SAMM-PATCH-ROOTFILES: any file may be dropped / pasted on the game root, not just .asi*/
  if(itRoot&&!it.rel)return false;
  if(!tgt.mod&&itRoot)return false;
  if(tRoot&&!itRoot&&it.dir&&!it.rel)return false;

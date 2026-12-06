@@ -10,7 +10,7 @@ const PROG=/\.(exe|bat|cmd|msi|com|scr|vbs|ps1|lnk)$/i,ARCH_RE=/\.(zip|rar|7z|00
 /* setup / uninstall / redistributable programs are still never copied. Every other .exe is installed (Soundize, Proper Streaming ...) */
 const SETUP_EXE=/^(setup|install(er)?|unins\w*|uninstall\w*|vc_?redist[\w.-]*|dxsetup|dxwebsetup|dotnet[\w.-]*|netfx[\w.-]*|directx[\w.-]*|oalinst)\.exe$|[ _.-](setup|installer)([ _.-][^\\/]*)?\.exe$/i;
 /* files that only work in the GTA folder itself (ASI loaders, graphics wrappers, CLEO, ENB ...) */
-const ROOT_RE=/^(d3d8|d3d9|dxgi|dinput8|ddraw|dsound|opengl32|vorbisfile|vorbishooked|ogg|eax|binkw32|reshade|dxvk)\.(dll|ini)$|^(cleo|modloader)\.asi$|^cleo\.ini$|^\$?fastman92|^enb\w*\.(ini|dll|fx)$/i;
+const ROOT_RE=/^(d3d8|d3d9|dxgi|dinput8|ddraw|dsound|opengl32|vorbisfile|vorbishooked|ogg|eax|binkw32|reshade|dxvk|bass\w*)\.(dll|ini)$|^(cleo|modloader)\.asi$|^cleo\.ini$|^\$?fastman92|^enb\w*\.(ini|dll|fx)$/i;
 const ROOTDIR=/^(enbseries|reshade-shaders)$/i;
 const KEEPDIR=/^(modloader|cleo|cleo_text|cleo_modules|cleo_saves|cleo_plugins|cleo_redux|scripts|plugins|enbseries|reshade-shaders|models|data|anim|audio|text|movies|txd|stream|pics|fonts|shaders|textures)$/i;
 const GENERIC=/^(gta[ _-]?(sa|san andreas|3|vc)?|san andreas|game|games|install|installation|files?|mod|mods|content|main|copy.*|drag.*|userfiles|archive|download|root)$/i,GENERIC2=/\.img$|^\d+\s*[-–.)_]\s*|^(import|install|copy|drag|replace|put|extract)\b/i;
@@ -52,8 +52,8 @@ function cleoCore(files){
  files.forEach(f=>{if(f.c==='doc')return;const lr=f.r.toLowerCase();
   for(const D of dirs){if(!lr.startsWith(D))continue;const rest=f.r.slice(D.length),s=rest.split('/');
    if(s.length>1?(CORE_DIR.test(s[0])||/^scripts\/global\.ini$/i.test(rest)):true){f.c='root';f.d=rest;f.core=true;if(/^(vorbis(file|hooked)\.dll|scripts\/global\.ini)$/i.test(rest))f.asil=true;return}}});
- /* audio dlls CLEO needs (bass.dll ...), even when the package keeps them somewhere else */
- files.forEach(f=>{const b=f.r.split('/').pop();if(!f.core&&f.c!=='doc'&&/^(bass\w*|vorbis\w*|ogg)\.dll$/i.test(b)){f.c='root';f.d=b;f.core=true;if(/^vorbis/i.test(b))f.asil=true}});
+ /* audio dlls CLEO needs (vorbis / ogg ...), even when the package keeps them somewhere else. bass.dll is no longer forced here (SAMM-PATCH-BASS): it follows ROOT_RE like the other game-folder files and the bass.dll option of the installer */
+ files.forEach(f=>{const b=f.r.split('/').pop();if(!f.core&&f.c!=='doc'&&/^(vorbis\w*|ogg)\.dll$/i.test(b)){f.c='root';f.d=b;f.core=true;if(/^vorbis/i.test(b))f.asil=true}});
  /* the ASI Loader's own readme (a doc: it is not installed, but it is recognised as the loader's) */
  files.forEach(f=>{if(/asi[ _-]?loader/i.test(f.r.split('/').pop()))f.asil=true})}
 /* decide, for every file, where it belongs: c = ml | cleo | scripts | root | doc ; r = path inside the package ; d = path inside the target folder */

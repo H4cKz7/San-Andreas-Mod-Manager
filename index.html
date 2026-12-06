@@ -26,9 +26,11 @@
 <link rel="stylesheet" href="renderer/css/16-theme-zoom.css">
 <link rel="stylesheet" href="renderer/css/17-card-buttons.css">
 <link rel="stylesheet" href="renderer/css/18-dropdown-menus.css">
+<link rel="stylesheet" href="renderer/css/19-installer-dest.css">
+<link rel="stylesheet" href="renderer/css/20-installer-dest-menu.css">
 </head>
 <body>
-<div class="titlebar"><img class="tb-ic" src="build/icon.png" alt=""><span class="tb-t">San Andreas Mod Manager</span><span class="tb-v">v1.3.8</span><span class="tb-s" id="tbs"></span><div class="wc"><button class="wb" id="wpal" title="Appearance" aria-label="Appearance"></button><button class="wb" id="wtheme" title="Switch to light mode" aria-label="Switch to light mode"></button><button class="wb" id="wupd" title="Check for updates" aria-label="Check for updates"></button><button class="wb" id="wmin" aria-label="Minimize" title="Minimize"></button><button class="wb" id="wmax" aria-label="Maximize" title="Maximize"></button><button class="wb close" id="wclose" aria-label="Close" title="Close"></button></div></div>
+<div class="titlebar"><img class="tb-ic" src="build/icon.png" alt=""><span class="tb-t">San Andreas Mod Manager</span><span class="tb-v">v1.3.9</span><span class="tb-s" id="tbs"></span><div class="wc"><button class="wb" id="wpal" title="Appearance" aria-label="Appearance"></button><button class="wb" id="wtheme" title="Switch to light mode" aria-label="Switch to light mode"></button><button class="wb" id="wupd" title="Check for updates" aria-label="Check for updates"></button><button class="wb" id="wmin" aria-label="Minimize" title="Minimize"></button><button class="wb" id="wmax" aria-label="Maximize" title="Maximize"></button><button class="wb close" id="wclose" aria-label="Close" title="Close"></button></div></div>
 <header>
   <div class="hl">
     <div class="pf"><span>Game</span><div class="dd" id="idd"><button class="ddb" id="iddb" aria-haspopup="listbox" aria-expanded="false"><span id="iddt"></span><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ddm" id="iddm" role="listbox" hidden></div></div></div>
@@ -106,6 +108,7 @@
     <div id="pkgx" hidden><div class="lwarn" id="pkwarn" style="margin-top:8px"></div>
     <label class="stats" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="pkmulti">Allow installing more than one version of the same file</label></div>
     <div class="pkt"><input type="search" id="pkq" placeholder="Search files" style="flex:1;min-width:0"><button class="btn sm" id="pkall">All</button><button class="btn sm" id="pknone">None</button><button class="btn sm" id="pkexp">Expand</button><button class="btn sm" id="pkcol">Collapse</button></div>
+    <div class="stats" style="margin-top:6px">Each folder has a menu on its right that says where it gets installed. Leave it on <b>Default</b> unless the mod’s readme says to copy that folder somewhere else. A tag on a file shows when it goes outside modloader.<button type="button" class="pkdreset" id="pkdreset" hidden>Reset folder menus</button></div>
     <div class="pkl" id="pklist"></div></details></div>
   <div class="plist" id="plist"></div>
   <label for="mname" class="stats" style="display:block;margin:12px 0 4px;font-weight:600">Mod name</label>
@@ -297,5 +300,6 @@
 <script src="renderer/js/53-editor-delete.js"></script>
 <script src="renderer/js/54-exit-guard.js"></script>
 <script src="renderer/js/55-archive-peek.js"></script>
+<script src="renderer/js/56-installer-dest-menu.js"></script>
 </body>
 </html>
