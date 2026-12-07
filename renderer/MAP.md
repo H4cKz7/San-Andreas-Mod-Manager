@@ -12,7 +12,7 @@ To change something: find the file below, open **only that file**, edit, done.
 functions needed while the other files are still loading
 - functions: cddLabel, bcDef, cddOptions, cddInit
 
-### 01-state.js  (6.1 KB)
+### 01-state.js  (7.3 KB)
 global state S, profiles and inheritance, glob matching, small helpers
 - functions: setPr, rawParents, reach, inheritedFrom, flag, eff, mw
 - top-level consts/vars: $, esc, TYPES, typesOf, blobs, S, fx, P, parentsOf, hier, E, hit, swOn, exOther, inh, _st, saveNow, save, SAVEHOLD, toast, prio, pat2re, fileIgnored
@@ -111,7 +111,7 @@ Install mod dialog: archives, plan, file picker tree, copy, undo install
 - functions: readText*, buildPlan*, uniqueName, destFor, destSel, destTag, pkTags, route, drawPlan, exclK3, verOf, sameBytes*, markVersions*, pkView, pkRow, pkMulti, pkUi, pkStat, drawPick, pkTreeRow, pkTree, pkFolder, pkRedraw, loadPackage*, clearTmps, openArchive*, take*, undoInstall*, runInstall*
 - top-level consts/vars: pend, PLAN, ARCH, baseInstall, dlg, K3, LBL, pathOf, gfiles, cleanName, BASS_RE, DEST_LBL, DEST_TAG, VER_EXT, ALT_RE, cmpVer, rankFiles, PKT, pkQ, dr
 
-### 22-scan.js  (19.0 KB)
+### 22-scan.js  (20.4 KB)
 folder scan, modloader.ini / profile reading and writing, Save, restore on start
 - functions: writeFile*, applyLine, parseIniFile, commit*, ingest*, detectPath*, findExes*, scanRoot*, findML*, instFor*, mlMissing, openBaseInstaller, applyBasePlan, mlBtnSync, scanGameOnly*, openStored*, setRoot*, switchInst*, forgetInst*, pick*, profIni, patchIni, filesRaw, files, syncCur*, probeLog*, restore*
 - top-level consts/vars: root, srcText, src, game, logGet, extraLog, written, newP, idb, canWrite, PSEC, ppath, gpath, curInst, exeNote, ML_URL, ESS_URL2, bcText, ppText, _fc, pendTxt, welcome
@@ -269,6 +269,10 @@ the installer's password prompt also shows what can be read WITHOUT the password
 the folder destination menu in the installer's "Choose files" tree is a custom drop-down (cdd) with short names and a hint under each choice
 - functions: pkDestOpts, pkDestHtml, pkDestInit, pkListHtml
 - top-level consts/vars: PKD_NAME, pkdOpen0
+
+### 57-state-guard.js  (15.2 KB)
+copies of the saved state, of every config file, of the config versions and of the install backups are kept outside AppData (old AppData backups are moved there), in a folder the user can choose (Tools > Backup folder); a failing step of render() no longer leaves the Save button stale
+- top-level consts/vars: SG
 
 (`name*` = async function)
 

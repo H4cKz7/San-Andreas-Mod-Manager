@@ -13,7 +13,7 @@ async function bkdOpen(mode){if(BKD.busy||$('#bkd').open)return;
  Object.assign(BKD,{mode,items:[],sel:new Set(),q:'',f:'all'});$('#bkq').value='';document.querySelectorAll('#bkf button').forEach(b=>b.classList.toggle('on',b.dataset.f==='all'));
  const mk=mode==='make';
  $('#bkdt').textContent=mk?'Back up configs':'Delete backups';
- $('#bkdp').textContent=mk?'Choose the .ini, .json and .jsonc files to save a backup of right now. A file whose newest backup is already identical is skipped.':'Choose the files whose backups should be deleted. Every saved version of a chosen file is removed. The files in your game folder are not touched.';
+ $('#bkdp').textContent=mk?'Choose the config files to back up now. Files whose newest backup is identical are skipped.':'Choose the files whose backups to delete. All saved versions are removed; your game files are not touched.';/* SAMM-PATCH-BACKUP-CLEANUP-8 */
  $('#bkgo').classList.toggle('del',!mk);
  $('#bklist').innerHTML='<div class="stats" style="padding:12px">Looking for config files…</div>';bkdStat();$('#bkd').showModal();
  if(mk){const fl=await cfgList();BKD.has=new Set(BK.all().map(x=>x.abs.toLowerCase()));BKD.items=fl.map(f=>({abs:f.abs,rel:f.rel,ext:f.ext,size:f.size}));BKD.sel=new Set(BKD.items.map(x=>x.abs))}

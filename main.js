@@ -51,6 +51,12 @@ ipcMain.handle('mod-latest',async(e,owner,repo)=>{
   catch(err){return{error:String(err&&err.name)==='AbortError'?'GitHub did not answer in time.':'Couldn’t reach GitHub. Check your internet connection.'}}});
 ipcMain.on('theme',(e,t)=>{const w=BrowserWindow.fromWebContents(e.sender);if(w)w.setBackgroundColor(/^#[0-9a-f]{6}$/i.test(t)?t:t==='light'?'#eef0ec':'#101311')});
 
+/* SAMM-PATCH-STATE-GUARD-7: folder dialog for the backup folder (Tools > Backup folder), with its own title */
+ipcMain.handle('pick-backup-folder',async(e,start)=>{const w=BrowserWindow.fromWebContents(e.sender);
+  let def='';try{def=app.getPath('documents')}catch(err){}
+  const o={title:'Choose where SA Mod Manager keeps its backups',properties:['openDirectory','createDirectory'],defaultPath:typeof start==='string'&&start&&fs.existsSync(start)?start:def};
+  const r=w?await dialog.showOpenDialog(w,o):await dialog.showOpenDialog(o);
+  return r.canceled?null:r.filePaths[0]});
 ipcMain.handle('pick-folder',async e=>{const w=BrowserWindow.fromWebContents(e.sender);
   const o={title:'Select your GTA San Andreas folder',properties:['openDirectory']};const r=w?await dialog.showOpenDialog(w,o):await dialog.showOpenDialog(o);
   return r.canceled?null:r.filePaths[0];

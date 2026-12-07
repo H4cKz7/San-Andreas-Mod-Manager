@@ -6,7 +6,19 @@ const TYPES={dff:'Models',txd:'Textures',col:'Collision',ifp:'Animations',ide:'D
 const typesOf=m=>[...new Set(m.files.map(f=>TYPES[f.split('.').pop().toLowerCase()]).filter(Boolean))].slice(0,4);
 const blobs=new Map();
 let S={active:'Default',profiles:{Default:{pr:{},im:[],ex:[],ig:[]}},mods:[]};
-try{const s=localStorage.getItem('samm');if(s)S=JSON.parse(s)}catch(e){}
+/* SAMM-PATCH-STATE-GUARD-1: raw copies of the saved state are kept for the backup in 57-state-guard.js; a damaged value is repaired, not trusted */
+window.__sammRaw={};window.__sammFixed=0;
+try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i)||'';if(k==='samm'||k==='samm-root'||k==='samm-game'||k.startsWith('samm-h-'))window.__sammRaw[k]=localStorage.getItem(k)}}catch(e){}
+try{const s=localStorage.getItem('samm');if(s){const o=JSON.parse(s),isO=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+ if(isO(o)){let n=0;
+  if(!isO(o.profiles)){o.profiles={};n++}
+  Object.keys(o.profiles).forEach(k=>{if(!isO(o.profiles[k])){delete o.profiles[k];n++}});
+  if(!Object.keys(o.profiles).length){o.profiles={Default:{pr:{},im:[],ex:[],ig:[]}};n++}
+  if(typeof o.active!=='string'||!o.profiles[o.active]){o.active=o.profiles.Default?'Default':Object.keys(o.profiles)[0];n++}
+  ['installs','exes','plugins','fcl','topSecs','bcx','bcTop','ppTop','essIgn'].forEach(k=>{if(o[k]!==undefined&&!Array.isArray(o[k])){delete o[k];n++}});
+  if(Array.isArray(o.installs)){const l=o.installs.length;o.installs=o.installs.filter(i=>isO(i)&&typeof i.id==='string'&&i.id);n+=l-o.installs.length}
+  S=o;window.__sammFixed=n}
+ else window.__sammFixed=1}}catch(e){window.__sammFixed=1}
 const fx=n=>{const p=S.profiles[n];p.pr=p.pr||{};['im','ex','ig','inc','par','cx'].forEach(k=>p[k]=p[k]||[]);if(Array.isArray(p.um))p.um=p.um.join(', ');p.um=p.um||'';if(p.ia===undefined)p.ia=null;if(p.ea===undefined)p.ea=null;return p};
 const P=()=>fx(S.active);
 S.main=S.main||'modloader.ini';S.topSecs=S.topSecs||[];S.mods=S.mods||[];S.exes=S.exes||[];S.exe=S.exe||'';S.gpathAuto=S.gpathAuto||'';S.gpathUser=S.gpathUser||'';S.gname=S.gname||'';S.installs=S.installs||[];S.sort=S.sort||'name';S.curInst=S.curInst||'';S.bcFrom=S.bcFrom||'none';S.bc=S.bc||bcDef();S.bcRaw=S.bcRaw||'';S.panels=S.panels||{};S.bcx=S.bcx||[];S.bcTop=S.bcTop||[];S.pp=S.pp||{};S.ppTop=S.ppTop||[];S.plugins=S.plugins||[];S.fcl=S.fcl||[];S.cur=S.cur||'Default';if(S.pl===undefined)S.pl=null;S.autoBk=S.autoBk||{};S.essIgn=S.essIgn||[];

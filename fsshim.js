@@ -26,6 +26,7 @@ window.__native={
  win:c=>ipcRenderer.send('win',c),
  setTheme:t=>ipcRenderer.send('theme',t),
  showItem:p=>ipcRenderer.send('show-item',p),
+ pickBackupFolder:s=>ipcRenderer.invoke('pick-backup-folder',typeof s==='string'?s:''),/* SAMM-PATCH-STATE-GUARD-8 */
  copy:t=>ipcRenderer.invoke('clip-write',String(t)),
  openExternal:u=>ipcRenderer.invoke('open-external',String(u)),
  openPath:p=>ipcRenderer.invoke('open-path',String(p)),

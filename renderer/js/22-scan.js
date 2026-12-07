@@ -6,8 +6,15 @@ const newP=()=>({pr:{},im:[],ex:[],ig:[],inc:[],par:[],cx:[],um:'',ia:null,ea:nu
 const idb=window.__idb;
 const canWrite=async()=>!!root;
 async function writeFile(path,data,base=root){
- if(/\.(ini|jsonc?)$/i.test(path)&&base&&base._path){try{const abs=pathN.join(base._path,...path.split('/'));if(fsN.existsSync(abs))BK.save(abs,fsN.readFileSync(abs,'utf8'))}catch(e){}}
- const ps=path.split('/'),f=ps.pop();let d=base;for(const s of ps)d=await d.getDirectoryHandle(s,{create:true});const w=await(await d.getFileHandle(f,{create:true})).createWritable();await w.write(data);await w.close()}
+ let abs='',existed=false;/* SAMM-PATCH-STATE-GUARD-2: the previous text also goes to the backup folder outside AppData (57-state-guard.js) */
+ if(base&&base._path){try{abs=pathN.join(base._path,...path.split('/'));existed=fsN.existsSync(abs)}catch(e){abs=''}}
+ if(abs&&existed&&/\.(ini|jsonc?)$/i.test(path)){let old=null;try{old=fsN.readFileSync(abs,'utf8')}catch(e){}
+  if(old!==null){try{BK.save(abs,old)}catch(e){}if(typeof SG!=='undefined')SG.mirror(abs,old)}}
+ const ps=path.split('/'),f=ps.pop();let d=base;for(const s of ps)d=await d.getDirectoryHandle(s,{create:true});const w=await(await d.getFileHandle(f,{create:true})).createWritable();await w.write(data);await w.close();
+ /* SAMM-PATCH-STATE-GUARD-3: read the file back, so a write that did not land is reported instead of shown as saved */
+ if(abs&&typeof data==='string'){let back=null;try{back=fsN.readFileSync(abs,'utf8')}catch(e){}
+  if(back!==data)throw new Error('“'+path+'” was written, but the file on disk is not what was saved (folder: '+base._path+')')}
+ return{abs,created:!existed}}
 const PSEC=/^Profiles\.([^.]+)\.(Config|Priority|IgnoreMods|IgnoreFiles|IncludeMods|ExclusiveMods)$/;
 const ppath=n=>{const x=src[n];return x?x.path:n==='Default'?S.main:`.profiles/${n}.ini`};
 function applyLine(k,p,l){l=l.replace(/\s+;.*$/,'');const q=l.match(/^([^=]+?)\s*=\s*(.*)$/);
@@ -209,9 +216,9 @@ async function syncCur(){SAVEHOLD=true;let ok;try{ok=await commit(S.main,'')}fin
 $('#setcur').onclick=()=>{SAVEHOLD=true;S.cur=S.active;render();syncCur()};
 $('#save').onclick=async()=>{const b=$('#save');if(b.disabled)return;b.disabled=true;
  try{
-  let c=0;for(const[path,t]of files())if(written[path]!==t){await writeFile(path,t);written[path]=t;c++}
+  let c=0,made=false;/* SAMM-PATCH-STATE-GUARD-5 */for(const[path,t]of files())if(written[path]!==t){const wr=await writeFile(path,t);written[path]=t;c++;if(wr&&wr.created&&path===S.main)made=true}
   Object.keys(S.profiles).forEach(n=>{if(!src[n])src[n]={path:ppath(n)}});
-  toast(c?`Saved ${c} file${c>1?'s':''}`:'Nothing to save')}
+  toast(c?`Saved ${c} file${c>1?'s':''}${made?' (modloader.ini did not exist, so it was created)':''}${typeof SG!=='undefined'?' · '+SG.where(root):''}`:'Nothing to save')/* SAMM-PATCH-STATE-GUARD-6 */}
  catch(e){toast('Saving failed: '+e.message)}
  finally{render()}};
 async function probeLog(){if(!root||!await canWrite())return;let g=null;try{const fh=await root.getFileHandle('modloader.log');g=()=>fh.getFile()}catch(e){}
@@ -224,8 +231,12 @@ async function restore(){
  if(!cands.length){try{const o=await idb('get','root');if(o){const g=o.game||null,r=o.root||null,main=g||r,inst={id:'legacy',name:main.name,gpathUser:''};
   S.installs.push(inst);await idb('put','legacy',{root:r,game:g});S.curInst='legacy';cands=[inst]}}catch(e){}}
  if(!cands.length)return welcome();
+ const want=S.curInst,skipped=[];/* SAMM-PATCH-STATE-GUARD-4: opening another installation than the current one is no longer silent */
  cands.sort((a,b)=>(b.id===S.curInst)-(a.id===S.curInst));
- for(const i of cands){let o=null;try{o=await idb('get',i.id)}catch(e){}if(!o)continue;
+ for(const i of cands){let o=null;try{o=await idb('get',i.id)}catch(e){}if(!o){skipped.push(i.id);continue}
   S.curInst=i.id;root=o.root||null;game=o.game||null;
-  try{await openStored();return}catch(e){continue}}
+  try{await openStored();
+   if(want&&i.id!==want&&skipped.includes(want)){const w=S.installs.find(x=>x.id===want);
+    notice('Opened a different game folder','Couldn’t open “'+(w?w.name:'your last game folder')+'”: its folder is missing or couldn’t be read. “'+i.name+'” was opened instead'+(i.path?' ('+i.path+')':'')+', so changes you save now go there. Use the Game menu to switch.')}
+   return}catch(e){skipped.push(i.id);continue}}
  welcome('Couldn’t find the saved GTA folder anymore. Select your GTA San Andreas folder again.')}
